@@ -1,0 +1,146 @@
+local RunService = game:GetService("RunService")
+local player = game.Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+-- 1. KHỞI TẠO UI
+local sg = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+sg.Name = "Hung_Pro_Tester_V2"
+sg.ResetOnSpawn = false 
+sg.IgnoreGuiInset = true 
+
+-- 2. VÒNG TRÒN FOV
+local FOV_SIZE = 150
+local fovCircle = Instance.new("Frame", sg)
+fovCircle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+fovCircle.BackgroundTransparency = 0.95
+fovCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+fovCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
+fovCircle.Size = UDim2.new(0, FOV_SIZE, 0, FOV_SIZE)
+fovCircle.Visible = false
+Instance.new("UICorner", fovCircle).CornerRadius = UDim.new(1, 0)
+
+-- 3. KHUNG MENU CHÍNH
+local mainFrame = Instance.new("Frame", sg)
+mainFrame.Size = UDim2.new(0, 140, 0, 310) -- Tăng thêm chiều cao cho nút Speed
+mainFrame.Position = UDim2.new(0, 20, 0.4, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+mainFrame.BackgroundTransparency = 0.15
+mainFrame.Active = true
+mainFrame.Draggable = true
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 10)
+
+-- Nút Thu Gọn
+local miniBtn = Instance.new("TextButton", sg)
+miniBtn.Size = UDim2.new(0, 45, 0, 45)
+miniBtn.Text = "HƯNG"; miniBtn.TextColor3 = Color3.new(1, 1, 1)
+miniBtn.Visible = false
+Instance.new("UICorner", miniBtn).CornerRadius = UDim.new(1, 0)
+
+-- Nút Đóng (-)
+local closeBtn = Instance.new("TextButton", mainFrame)
+closeBtn.Text = "-"; closeBtn.Size = UDim2.new(0, 25, 0, 25); closeBtn.Position = UDim2.new(1, -30, 0, 5)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200, 0, 0); closeBtn.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(1, 0)
+
+local layout = Instance.new("UIListLayout", mainFrame)
+layout.Padding = UDim.new(0, 4); layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+-- Header
+local header = Instance.new("TextLabel", mainFrame)
+header.Text = "MOBILE TESTER"; header.Size = UDim2.new(1, 0, 0, 30); header.BackgroundTransparency = 1; header.TextColor3 = Color3.new(1, 1, 1); header.Font = Enum.Font.SourceSansBold
+
+-- Hàm tạo nút
+local function createBtn(text)
+    local btn = Instance.new("TextButton", mainFrame)
+    btn.Text = text; btn.Size = UDim2.new(0, 120, 0, 40)
+    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40); btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.Font = Enum.Font.SourceSansBold; btn.TextSize = 11
+    Instance.new("UICorner", btn)
+    return btn
+end
+
+local aimBtn = createBtn("AIM: OFF")
+local speedAimBtn = createBtn("AIM SPEED: 0.15") -- Nút mới
+local fovBtn = createBtn("FOV: 150")
+local espBtn = createBtn("RAINBOW ESP: OFF")
+local hbBtn = createBtn("HB: OFF")
+
+-- PHẦN CREDITS
+local creLabel = Instance.new("TextLabel", mainFrame)
+creLabel.Text = "Cre: Lò Quốc Hưng"; creLabel.Size = UDim2.new(1, 0, 0, 35); creLabel.BackgroundTransparency = 1; creLabel.Font = Enum.Font.SpecialElite; creLabel.TextSize = 15
+
+-- CẤU HÌNH TRẠNG THÁI
+local states = {aim = false, esp = false, hb = false}
+local aimSmoothness = 0.15 -- Mặc định
+
+-- Logic Thu gọn
+closeBtn.MouseButton1Click:Connect(function() mainFrame.Visible = false; miniBtn.Visible = true; miniBtn.Position = mainFrame.Position end)
+miniBtn.MouseButton1Click:Connect(function() mainFrame.Visible = true; miniBtn.Visible = false end)
+
+-- Sự kiện các nút
+aimBtn.MouseButton1Click:Connect(function() states.aim = not states.aim; fovCircle.Visible = states.aim; aimBtn.Text = states.aim and "AIM: ON" or "AIM: OFF" end)
+
+-- Logic đổi tốc độ ghim tâm
+speedAimBtn.MouseButton1Click:Connect(function()
+    if aimSmoothness == 0.15 then
+        aimSmoothness = 0.4 -- Trung bình
+    elseif aimSmoothness == 0.4 then
+        aimSmoothness = 1 -- Ghim cứng (Bá đạo)
+    else
+        aimSmoothness = 0.15 -- Mượt (Khó bị phát hiện)
+    end
+    speedAimBtn.Text = "AIM SPEED: " .. tostring(aimSmoothness)
+end)
+
+fovBtn.MouseButton1Click:Connect(function() 
+    local cur = fovCircle.Size.X.Offset; local n = (cur >= 300) and 50 or cur + 50
+    fovCircle.Size = UDim2.new(0, n, 0, n); fovBtn.Text = "FOV: " .. n 
+end)
+
+espBtn.MouseButton1Click:Connect(function() states.esp = not states.esp; espBtn.Text = states.esp and "ESP: ON" or "ESP: OFF" end)
+hbBtn.MouseButton1Click:Connect(function() states.hb = not states.hb; hbBtn.Text = states.hb and "HB: ON" or "HB: OFF" end)
+
+-- VÒNG LẶP CHÍNH
+RunService.RenderStepped:Connect(function()
+    local hue = tick() % 3 / 3
+    local color = Color3.fromHSV(hue, 1, 1)
+    creLabel.TextColor3 = color
+    if miniBtn.Visible then miniBtn.BackgroundColor3 = color end
+
+    for _, p in pairs(game.Players:GetPlayers()) do
+        if p ~= player and p.Character then
+            -- ESP
+            local hl = p.Character:FindFirstChild("RainbowHL")
+            if states.esp then
+                if not hl then hl = Instance.new("Highlight", p.Character); hl.Name = "RainbowHL" end
+                hl.OutlineColor = color; hl.FillColor = color; hl.FillTransparency = 0.6
+            elseif hl then hl:Destroy() end
+            
+            -- Hitbox
+            local head = p.Character:FindFirstChild("Head")
+            if head then
+                head.Size = states.hb and Vector3.new(10, 10, 10) or Vector3.new(1.2, 1.2, 1.2)
+                head.Transparency = states.hb and 0.5 or 0; head.CanCollide = false
+            end
+        end
+    end
+
+    -- AIMBOT (DÙNG SMOOTHNESS MỚI)
+    if states.aim then
+        local target = nil; local shortest = math.huge
+        local center = Vector2.new(camera.ViewportSize.X/2, camera.ViewportSize.Y/2)
+        for _, p in pairs(game.Players:GetPlayers()) do
+            if p ~= player and p.Character and p.Character:FindFirstChild("Head") then
+                local pos, onS = camera:WorldToViewportPoint(p.Character.Head.Position)
+                if onS then
+                    local d = (Vector2.new(pos.X, pos.Y) - center).Magnitude
+                    if d <= (fovCircle.Size.X.Offset/2) and d < shortest then shortest = d; target = p.Character.Head end
+                end
+            end
+        end
+        if target then 
+            -- Lerp dùng aimSmoothness để điều chỉnh tốc độ xoay camera
+            camera.CFrame = camera.CFrame:Lerp(CFrame.new(camera.CFrame.Position, target.Position), aimSmoothness) 
+        end
+    end
+end)
